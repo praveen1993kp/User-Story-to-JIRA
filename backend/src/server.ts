@@ -4,6 +4,7 @@ import dotenv from 'dotenv'
 import path from 'path'
 import { generateRouter } from './routes/generate'
 import { downloadRouter } from './routes/download'
+import { jiraRouter } from './routes/jira'
 
 // Load environment variables from root directory
 const envPath = path.join(__dirname, '../../.env')
@@ -37,6 +38,7 @@ app.get('/api/health', (req, res) => {
 // API routes
 app.use('/api/generate-tests', generateRouter)
 app.use('/api/download-tests', downloadRouter)
+app.use('/api/jira', jiraRouter)
 
 // Error handling middleware
 app.use((err: Error, req: express.Request, res: express.Response, next: express.NextFunction) => {

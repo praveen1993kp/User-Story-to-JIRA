@@ -47,3 +47,34 @@ export async function downloadTests(responseObj: GenerateResponse): Promise<Blob
     throw error instanceof Error ? error : new Error('Unknown error occurred')
   }
 }
+
+export async function jiraAuth(baseUrl: string, username: string, apiKey: string): Promise<any> {
+  const resp = await fetch(`${API_BASE_URL}/jira/auth`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ baseUrl, username, apiKey })
+  })
+
+  if (!resp.ok) {
+    const errorData = await resp.json().catch(() => ({ error: 'Unknown error' }))
+    throw new Error(errorData.error || `HTTP error! status: ${resp.status}`)
+  }
+
+  return resp.json()
+}
+
+export async function fetchJiraIssues(baseUrl: string, username: string, apiKey: string, jql?: string): Promise<GenerateResponse> {
+  const resp = await fetch(`${API_BASE_URL}/jira/issues`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ baseUrl, username, apiKey, jql })
+  })
+
+  if (!resp.ok) {
+    const errorData = await resp.json().catch(() => ({ error: 'Unknown error' }))
+    throw new Error(errorData.error || `HTTP error! status: ${resp.status}`)
+  }
+
+  const data: GenerateResponse = await resp.json()
+  return data
+}

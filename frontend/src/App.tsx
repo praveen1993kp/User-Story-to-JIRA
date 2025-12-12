@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { generateTests, downloadTests } from './api'
+import { generateTests, downloadTests, jiraAuth, fetchJiraIssues } from './api'
 import { GenerateRequest, GenerateResponse, TestCase } from './types'
 
 function App() {
@@ -13,6 +13,13 @@ function App() {
   const [isLoading, setIsLoading] = useState<boolean>(false)
   const [error, setError] = useState<string | null>(null)
   const [expandedTestCases, setExpandedTestCases] = useState<Set<string>>(new Set())
+  const [jiraModalOpen, setJiraModalOpen] = useState<boolean>(false)
+  const [jiraBaseUrl, setJiraBaseUrl] = useState<string>('')
+  const [jiraUsername, setJiraUsername] = useState<string>('')
+  const [jiraApiKey, setJiraApiKey] = useState<string>('')
+  const [jiraJql, setJiraJql] = useState<string>('')
+  const [jiraLoading, setJiraLoading] = useState<boolean>(false)
+  const [jiraError, setJiraError] = useState<string | null>(null)
 
   const toggleTestCaseExpansion = (testCaseId: string) => {
     const newExpanded = new Set(expandedTestCases)
@@ -419,15 +426,50 @@ function App() {
             <button
               type="button"
               className="jira-btn"
-              disabled
-              title="Approval required to implement Jira connectivity"
+              onClick={() => setJiraModalOpen(true)}
             >
               Connect to Jira
             </button>
           </div>
         </div>
         
-        <form onSubmit={handleSubmit} className="form-container">
+      {jiraModalOpen && (
+        <div style={{position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.4)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 9999}}>
+          <div style={{width: '720px', maxWidth: '95%', background: 'white', borderRadius: 8, padding: 20}}>
+            <h3 style={{marginBottom: 8}}>Connect to Jira</h3>
+            <p style={{marginTop: 0, color: '#666'}}>Enter your Jira details — credentials are sent only for this request.</p>
+            <div style={{display: 'grid', gap: 8, marginTop: 12}}>
+              <input className="form-input" placeholder="Base URL (https://your-domain.atlassian.net)" value={jiraBaseUrl} onChange={(e) => setJiraBaseUrl(e.target.value)} />
+              <input className="form-input" placeholder="Username / Email" value={jiraUsername} onChange={(e) => setJiraUsername(e.target.value)} />
+              <input className="form-input" placeholder="API token / Password" type="password" value={jiraApiKey} onChange={(e) => setJiraApiKey(e.target.value)} />
+              <input className="form-input" placeholder="JQL (optional, e.g. project = ABC)" value={jiraJql} onChange={(e) => setJiraJql(e.target.value)} />
+            </div>
+            {jiraError && <div className="error-banner" style={{marginTop: 12}}>{jiraError}</div>}
+            <div style={{display: 'flex', justifyContent: 'flex-end', gap: 8, marginTop: 12}}>
+              <button type="button" className="submit-btn" onClick={async () => {
+                setJiraLoading(true)
+                setJiraError(null)
+                try {
+                  await jiraAuth(jiraBaseUrl, jiraUsername, jiraApiKey)
+                  const data = await fetchJiraIssues(jiraBaseUrl, jiraUsername, jiraApiKey, jiraJql)
+                  setResults(data)
+                  setJiraModalOpen(false)
+                } catch (err) {
+                  setJiraError(err instanceof Error ? err.message : 'Failed to connect to Jira')
+                } finally {
+                  setJiraLoading(false)
+                }
+              }} disabled={jiraLoading}>
+                {jiraLoading ? 'Connecting...' : 'Connect & Import'}
+              </button>
+              <button type="button" className="download-btn" onClick={() => setJiraModalOpen(false)}>Cancel</button>
+            </div>
+          </div>
+        </div>
+
+        )}
+
+          <form onSubmit={handleSubmit} className="form-container">
           <div className="form-group">
             <label htmlFor="storyTitle" className="form-label">
               Story Title *
